@@ -1,0 +1,16 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Site works correctly today; catches future breakage. -->
+<suite name="SauceDemo – regression" parallel="methods" thread-count="4" data-provider-thread-count="4">
+  <listeners>
+    <listener class-name="com.saucedemo.listeners.FailureArtifactsListener"/>
+    <listener class-name="com.saucedemo.listeners.RetryTransformer"/>
+  </listeners>
+  <test name="regression">
+    <classes>
+      <class name="com.saucedemo.tests.regression.CatalogueTest"/>
+      <class name="com.saucedemo.tests.regression.CheckoutRegressionTest"/>
+      <class name="com.saucedemo.tests.regression.LoginTest"/>
+      <class name="com.saucedemo.tests.regression.SessionTest"/>
+    </classes>
+  </test>
+</suite>

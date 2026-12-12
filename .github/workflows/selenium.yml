@@ -1,0 +1,50 @@
+name: Selenium E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: 'Browser to run on'
+        type: choice
+        options: [chrome, firefox]
+        default: chrome
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BROWSER: ${{ inputs.browser || 'chrome' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      # ubuntu-latest already has Google Chrome and Firefox; Selenium Manager fetches the matching driver.
+      - name: Compile
+        run: mvn -B -q test-compile
+
+      - name: Core E2E suite (blocking)
+        run: mvn -B test -Dsuite=core
+      - name: Regression suite (blocking)
+        if: ${{ !cancelled() }}
+        run: mvn -B test -Dsuite=regression
+      # Known-defect tests assert correct behaviour and are expected to fail until the bugs are fixed.
+      - name: Known-defect suite (informational, never fails the build)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: mvn -B test -Dsuite=defects
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: selenium-reports
+          path: |
+            target/surefire-reports-*/
+            target/failure-artifacts-*/
+          retention-days: 14
